@@ -1,6 +1,7 @@
 
 #include <unistd.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 
@@ -12,6 +13,7 @@ int main(void)
     char character;
     int index;
     pid_t pid;
+    ssize_t result;
 
     write(STDOUT_FILENO, "Bienvenue dans le Shell ENSEA.\n", 31);
     write(STDOUT_FILENO, "Pour quitter, tapez 'exit'.\n", 28);
@@ -24,8 +26,13 @@ int main(void)
 
         while (index < BUFFER_SIZE - 1)
         {
-            if (read(STDIN_FILENO, &character, 1) <= 0)
+            result = read(STDIN_FILENO, &character, 1);
+
+            if (result <= 0)
+            {
+                write(STDOUT_FILENO, "\nBye bye...\n", 12);
                 return 0;
+            }
 
             if (character == '\n')
                 break;
@@ -35,6 +42,12 @@ int main(void)
         }
 
         command[index] = '\0';
+
+        if (strncmp(command, "exit", 5) == 0)
+        {
+            write(STDOUT_FILENO, "Bye bye...\n", 11);
+            return 0;
+        }
 
         if (index == 0)
             continue;
