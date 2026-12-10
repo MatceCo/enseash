@@ -7,28 +7,70 @@
 
 #define BUFFER_SIZE 256
 
+void write_number(int number)
+{
+    char buffer[12];
+    int index = 0;
+
+    if (number == 0)
+    {
+        write(STDOUT_FILENO, "0", 1);
+        return;
+    }
+
+    while (number > 0)
+    {
+        buffer[index] = '0' + number % 10;
+        number = number / 10;
+        index++;
+    }
+
+    while (index > 0)
+    {
+        index--;
+        write(STDOUT_FILENO, &buffer[index], 1);
+    }
+}
+
 int main(void)
 {
     char command[BUFFER_SIZE];
     char character;
     int index;
+    int status;
+    int has_status = 0;
     pid_t pid;
-    ssize_t result;
 
     write(STDOUT_FILENO, "Bienvenue dans le Shell ENSEA.\n", 31);
     write(STDOUT_FILENO, "Pour quitter, tapez 'exit'.\n", 28);
 
     while (1)
     {
-        write(STDOUT_FILENO, "enseash % ", 10);
+        if (has_status)
+        {
+            if (WIFEXITED(status))
+            {
+                write(STDOUT_FILENO, "enseash [exit:", 14);
+                write_number(WEXITSTATUS(status));
+            }
+            else if (WIFSIGNALED(status))
+            {
+                write(STDOUT_FILENO, "enseash [sign:", 14);
+                write_number(WTERMSIG(status));
+            }
+
+            write(STDOUT_FILENO, "] % ", 4);
+        }
+        else
+        {
+            write(STDOUT_FILENO, "enseash % ", 10);
+        }
 
         index = 0;
 
         while (index < BUFFER_SIZE - 1)
         {
-            result = read(STDIN_FILENO, &character, 1);
-
-            if (result <= 0)
+            if (read(STDIN_FILENO, &character, 1) <= 0)
             {
                 write(STDOUT_FILENO, "\nBye bye...\n", 12);
                 return 0;
@@ -65,7 +107,8 @@ int main(void)
         }
         else if (pid > 0)
         {
-            waitpid(pid, NULL, 0);
+            waitpid(pid, &status, 0);
+            has_status = 1;
         }
         else
         {
